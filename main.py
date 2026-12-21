@@ -44,14 +44,12 @@ def home():
     }
 
 
-
 @app.get(
     "/bookings",
     response_model=list[BookingResponse]
 )
 def get_bookings():
     return bookings
-
 
 @app.get(
     "/bookings/{booking_id}",
@@ -102,22 +100,12 @@ def search_bookings(room_id: int | None = None):
     status_code=201
 )
 def create_booking(booking: BookingCreate):
-
     new_booking_id = max(
         item["booking_id"] for item in bookings
     ) + 1
-
     new_booking = {
         "booking_id": new_booking_id,
-        **booking.model_dump(mode="json"),
-        "internal_note": "Internal application note"
+        **booking.model_dump(mode="json")
     }
-
     bookings.append(new_booking)
-
     return new_booking
-
-   
-
-
-
