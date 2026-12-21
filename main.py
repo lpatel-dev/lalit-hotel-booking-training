@@ -1,5 +1,9 @@
-from fastapi import FastAPI
-from schemas.booking import BookingCreate, BookingResponse
+from fastapi import FastAPI, HTTPException
+# from schemas.booking import BookingCreate, BookingResponse
+from schemas.booking import (
+    BookingCreate,
+    BookingResponse
+)
 
 app = FastAPI(
     title="Hotel Booking API",
@@ -36,7 +40,6 @@ bookings = [
 ]
 
 
-
 @app.get("/")
 def home():
     return {
@@ -51,27 +54,21 @@ def home():
 def get_bookings():
     return bookings
 
+
 @app.get(
     "/bookings/{booking_id}",
     response_model=BookingResponse
 )
 def get_booking(booking_id: int):
+
     for booking in bookings:
         if booking["booking_id"] == booking_id:
             return booking
 
-    return {"message": "Booking not found"}
-
-# @app.get("/bookings/{booking_id}")
-# def get_booking(booking_id: int):
-
-#     for booking in bookings:
-#         if booking["booking_id"] == booking_id:
-#             return booking
-
-#     return {
-#         "message": "Booking not found"
-#     }
+    raise HTTPException(
+        status_code=404,
+        detail="Booking not found"
+    )
 
 
 @app.get("/search")

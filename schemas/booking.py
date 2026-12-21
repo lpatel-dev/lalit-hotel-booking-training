@@ -1,8 +1,10 @@
 from datetime import date
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator,ConfigDict
 
+    
 
 class GuestDetails(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     full_name: str = Field(min_length=2, max_length=100)
     email: str
     phone: str = Field(min_length=7, max_length=20)
