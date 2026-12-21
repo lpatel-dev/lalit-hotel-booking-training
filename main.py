@@ -1,5 +1,9 @@
-
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+# from schemas.booking import BookingCreate, BookingResponse
+from schemas.booking import (
+    BookingCreate,
+    BookingResponse
+)
 
 app = FastAPI(
     title="Hotel Booking API",
@@ -19,16 +23,21 @@ bookings = [
         "booking_id": 102,
         "room_id": 202,
         "check_in_date": "2027-01-12",
-        "check_out_date": "2027-01-16"
+        "check_out_date": "2027-01-16",
+        "number_of_guests": 4,
+        "special_request": "add a extra blanket",
+        "customer_phone": "9999999"
     },
     {
         "booking_id": 103,
         "room_id": 201,
         "check_in_date": "2027-01-15",
-        "check_out_date": "2027-01-18"
+        "check_out_date": "2027-01-18",
+        "number_of_guests": 6,
+        "special_request": "add a extra pillow",
+        "customer_phone": "7610713699"
     }
 ]
-
 
 
 @app.get("/")
@@ -38,24 +47,28 @@ def home():
     }
 
 
-@app.get("/bookings")
+@app.get(
+    "/bookings",
+    response_model=list[BookingResponse]
+)
 def get_bookings():
-    return {
-        "total_bookings": len(bookings),
-        "bookings": bookings
-    }
+    return bookings
 
 
-@app.get("/bookings/{booking_id}")
+@app.get(
+    "/bookings/{booking_id}",
+    response_model=BookingResponse
+)
 def get_booking(booking_id: int):
 
     for booking in bookings:
         if booking["booking_id"] == booking_id:
             return booking
 
-    return {
-        "message": "Booking not found"
-    }
+    raise HTTPException(
+        status_code=404,
+        detail="Booking not found"
+    )
 
 
 @app.get("/search")
@@ -76,3 +89,20 @@ def search_bookings(room_id: int | None = None):
         "room_id": room_id,
         "results": results
     }
+
+
+@app.post(
+    "/bookings",
+    response_model=BookingResponse,
+    status_code=201
+)
+def create_booking(booking: BookingCreate):
+    new_booking_id = max(
+        item["booking_id"] for item in bookings
+    ) + 1
+    new_booking = {
+        "booking_id": new_booking_id,
+        **booking.model_dump(mode="json")
+    }
+    bookings.append(new_booking)
+    return new_booking
