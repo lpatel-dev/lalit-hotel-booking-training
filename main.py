@@ -1,9 +1,6 @@
-from fastapi import FastAPI, HTTPException
-# from schemas.booking import BookingCreate, BookingResponse
-from schemas.booking import (
-    BookingCreate,
-    BookingResponse
-)
+from fastapi import FastAPI, Header, Response, Cookie
+from routers.bookings import router as bookings
+from routers.rooms import router as rooms
 
 app = FastAPI(
     title="Hotel Booking API",
@@ -11,33 +8,8 @@ app = FastAPI(
     version="1.0.0"
 )
 
-
-bookings = [
-    {
-        "booking_id": 101,
-        "room_id": 201,
-        "check_in_date": "2027-01-10",
-        "check_out_date": "2027-01-15"
-    },
-    {
-        "booking_id": 102,
-        "room_id": 202,
-        "check_in_date": "2027-01-12",
-        "check_out_date": "2027-01-16",
-        "number_of_guests": 4,
-        "special_request": "add a extra blanket",
-        "customer_phone": "9999999"
-    },
-    {
-        "booking_id": 103,
-        "room_id": 201,
-        "check_in_date": "2027-01-15",
-        "check_out_date": "2027-01-18",
-        "number_of_guests": 6,
-        "special_request": "add a extra pillow",
-        "customer_phone": "7610713699"
-    }
-]
+app.include_router(bookings)
+app.include_router(rooms)
 
 
 @app.get("/")
@@ -47,62 +19,64 @@ def home():
     }
 
 
-@app.get(
-    "/bookings",
-    response_model=list[BookingResponse]
-)
-def get_bookings():
-    return bookings
+@app.get("/client-info")
+def get_client_info(
+    user_agent: str | None = Header(default=None)
+):
+    return {
+        "message": "Client information received",
+        "user_agent": user_agent
+    }
 
+@app.get("/client-version")
+def get_client_version(
+    x_client_version: str | None = Header(default=None)
+):
+    return {
+        "client_version": x_client_version
+    }
 
-@app.get(
-    "/bookings/{booking_id}",
-    response_model=BookingResponse
-)
-def get_booking(booking_id: int):
+@app.get("/booking-info")
+def booking_info(response: Response):
 
-    for booking in bookings:
-        if booking["booking_id"] == booking_id:
-            return booking
-
-    raise HTTPException(
-        status_code=404,
-        detail="Booking not found"
-    )
-
-
-@app.get("/search")
-def search_bookings(room_id: int | None = None):
-
-    if room_id is None:
-        return {
-            "message": "Please provide a room_id"
-        }
-
-    results = [
-        booking
-        for booking in bookings
-        if booking["room_id"] == room_id
-    ]
+    response.headers["X-Application-Name"] = "Hotel Booking API"
+    response.headers["X-API-Version"] = "1.0"
 
     return {
-        "room_id": room_id,
-        "results": results
+        "message": "Booking information"
     }
 
+@app.get("/set-cookie")
+def set_booking_cookie(response: Response):
 
-@app.post(
-    "/bookings",
-    response_model=BookingResponse,
-    status_code=201
-)
-def create_booking(booking: BookingCreate):
-    new_booking_id = max(
-        item["booking_id"] for item in bookings
-    ) + 1
-    new_booking = {
-        "booking_id": new_booking_id,
-        **booking.model_dump(mode="json")
+    response.set_cookie(
+        key="booking_preference",
+        value="deluxe_room",
+        max_age=3600,
+        httponly=True,
+        secure=True,
+        samesite="lax"
+    )
+
+    return {
+        "message": "Cookie has been set"
     }
-    bookings.append(new_booking)
-    return new_booking
+
+@app.get("/read-cookie")
+def read_booking_cookie(
+    booking_preference: str | None = Cookie(default=None)
+):
+    return {
+        "booking_preference": booking_preference
+    }
+
+@app.get("/clear-cookie")
+def clear_booking_cookie(response: Response):
+
+    response.delete_cookie(
+        key="booking_preference"
+    )
+
+    return {
+        "message": "Booking preference cookie cleared"
+    }
