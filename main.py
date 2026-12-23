@@ -1,6 +1,9 @@
-from fastapi import FastAPI, Header, Response, Cookie
+from fastapi import FastAPI, Header, Response, Cookie, Depends
 from routers.bookings import router as bookings
 from routers.rooms import router as rooms
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+from database.database import get_db
 
 app = FastAPI(
     title="Hotel Booking API",
@@ -17,7 +20,15 @@ def home():
     return {
         "message": "Welcome to Hotel Booking Application API"
     }
+@app.get("/db-check")
+def check_database(db: Session = Depends(get_db)):
 
+    result = db.execute(text("SELECT 1"))
+
+    return {
+        "message": "Database connection successful",
+        "result": result.scalar()
+    }
 
 @app.get("/client-info")
 def get_client_info(
