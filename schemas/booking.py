@@ -1,13 +1,6 @@
+
 from datetime import date
-from pydantic import BaseModel, Field, model_validator,ConfigDict
-
-    
-class GuestDetails(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    full_name: str = Field(min_length=2, max_length=100)
-    email: str
-    phone: str = Field(min_length=7, max_length=20)
-
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 class BookingCreate(BaseModel):
     room_id: int = Field(gt=0)
@@ -15,30 +8,49 @@ class BookingCreate(BaseModel):
     check_in_date: date
 
     check_out_date: date
-    
-    number_of_guests: int = Field(
-        default=1,
-        ge=1,
-        le=10
-    )
 
-    special_request: str | None = Field(
-        default=None,
-        max_length=200
-    )
-    guest: GuestDetails
+    number_of_guests: int = Field(gt=0)
 
     @model_validator(mode="after")
     def validate_dates(self):
         if self.check_out_date <= self.check_in_date:
-            raise ValueError("Check-out date must be after check-in date")
+            raise ValueError(
+                "Check-out must be after check-in"
+            )
 
         return self
 
-class BookingResponse(BaseModel):
-    booking_id: int
+
+class BookingOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
     room_id: int
     check_in_date: date
     check_out_date: date
+    number_of_guests: int
+    status: str
 
-    guest: GuestDetails | None = None
+class BookingListOut(BaseModel):
+    total: int
+    bookings: list[BookingOut]
+
+class BookingUpdate(BookingCreate):
+    pass
+
+class BookingPatch(BaseModel):
+    room_id: int | None = Field(default=None, gt=0)
+    check_in_date: date | None = None
+    check_out_date: date | None = None
+    number_of_guests: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def validate_dates(self):
+        if (
+            self.check_in_date is not None
+            and self.check_out_date is not None
+            and self.check_out_date <= self.check_in_date
+        ):
+            raise ValueError("Check-out must be after check-in")
+
+        return self
